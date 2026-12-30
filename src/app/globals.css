@@ -1,0 +1,54 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-ink: #12332d;
+  --color-deep: #0b221e;
+  --color-paper: #f4f6f1;
+  --color-sun: #ffb71b;
+  --color-sky: #a9cfe0;
+  --color-muted: #55695f;
+  --color-line: #d9e1d8;
+  --color-danger: #b3321f;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body { @apply bg-paper font-sans text-ink antialiased; line-height: 1.6; }
+  :focus-visible { outline: 3px solid var(--color-sun); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { text-wrap: balance; }
+  button { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-8; }
+  .display { font-stretch: 116%; font-weight: 780; letter-spacing: -0.02em; line-height: 1.16; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-center font-semibold transition-colors disabled:cursor-wait disabled:opacity-60; }
+  .btn-sun { @apply bg-sun text-deep hover:bg-[#ffc84f]; }
+  .btn-line { @apply border border-ink/25 text-ink hover:border-ink; }
+  .btn-ghost { @apply border border-white/45 text-white hover:border-white hover:bg-white/10; }
+  .chip { @apply min-h-11 rounded-full border border-line px-4 text-[0.95rem] font-medium transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white; }
+  .label { @apply mb-1.5 block font-semibold; }
+  .field { @apply min-h-12 w-full rounded-xl border border-[#b9c6bb] bg-white px-3.5 py-2.5 text-base text-ink aria-invalid:border-danger; }
+  .field:focus { outline: 3px solid var(--color-sun); outline-offset: 0; }
+
+  /* Góc khung ngắm, dấu hiệu nhận diện của Trekk Shot */
+  .finder { position: relative; }
+  .finder::after {
+    content: ""; position: absolute; inset: var(--inset, 14px); pointer-events: none;
+    --c: var(--finder, #fff); --l: 22px; --w: 2px;
+    background:
+      linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--l),
+      linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--l),
+      linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--l),
+      linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--w), linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--l);
+    background-repeat: no-repeat; transition: inset 0.25s ease, opacity 0.25s ease;
+  }
+  .card .finder::after { opacity: 0; inset: 6px; }
+  .card:hover .finder::after, .card:focus-within .finder::after { opacity: 1; inset: 14px; }
+}

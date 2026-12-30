@@ -1,0 +1,67 @@
+# Mỗi lần push lên nhánh main: build trên GitHub rồi đưa bản mới lên máy chủ.
+# Cần chạy deploy/setup.sh trên máy chủ một lần và thêm hai secret trước, xem README.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SITE_URL: https://trekk.shotlang.io.vn
+      SSH_HOST: 222.255.214.218
+      # Máy chủ dùng cổng SSH khác 22 thì đặt biến DEPLOY_SSH_PORT trong Settings của repo.
+      SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          BUILD_STANDALONE: "1"
+          NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
+
+      - name: Đóng gói
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          tar -czf release.tgz -C .next/standalone .
+
+      - name: Đưa lên máy chủ
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Thiếu secret DEPLOY_SSH_KEY hoặc DEPLOY_KNOWN_HOSTS, xem README."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy)
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+            "trekkshot@$SSH_HOST" "$GITHUB_SHA" < release.tgz
+
+      - name: Kiểm tra website
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{http_code}\n' "$SITE_URL/"
