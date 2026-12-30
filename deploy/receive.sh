@@ -3,8 +3,8 @@
 # Nhận gói .tgz qua stdin, đổi sang bản mới, và tự quay lại bản cũ nếu bản mới không chạy.
 set -euo pipefail
 
-APP=/opt/trekk-shot
-PORT=$(sed -n 's/^PORT=//p' /etc/trekk-shot/port)
+APP=/root/trekking
+PORT=$(sed -n 's/^PORT=//p' "$APP/.env" | tr -d '\r' | tail -n 1)
 sha=${SSH_ORIGINAL_COMMAND:-}
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "Mã phiên bản không hợp lệ." >&2; exit 1; }
 
@@ -24,7 +24,7 @@ old=$(readlink "$APP/releases/current" || true)
 switch() {
   ln -sfn "$1" "$APP/releases/.next-current"
   mv -Tf "$APP/releases/.next-current" "$APP/releases/current"
-  sudo -n /usr/bin/systemctl restart trekk-shot
+  systemctl restart trekk-shot
 }
 healthy() {
   for _ in $(seq 20); do

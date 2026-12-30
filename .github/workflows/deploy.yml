@@ -61,7 +61,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           ssh -i ~/.ssh/deploy -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=20 -o ServerAliveInterval=15 \
-            "trekkshot@$SSH_HOST" "$GITHUB_SHA" < release.tgz
+            "root@$SSH_HOST" "$GITHUB_SHA" < release.tgz
 
       - name: Kiểm tra website
         run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w '%{http_code}\n' "$SITE_URL/"

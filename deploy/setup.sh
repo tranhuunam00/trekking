@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Cài đặt máy chủ Ubuntu cho Trekk Shot: app, nginx và SSL. Chạy bằng sudo, chạy lại được.
-# Chỉ thêm file riêng của Trekk Shot, không sửa website khác trên cùng máy.
-#   sudo bash setup.sh                 cài đặt hoặc cập nhật cấu hình
-#   sudo bash setup.sh --new-key       tạo khoá deploy mới, khoá cũ hết hiệu lực
+# Cài đặt Trekk Shot gọn trong /root/trekking: app, .env, nginx và SSL.
+# Chạy bằng root, chạy lại được. Tự dọn cấu hình cũ (/opt/trekk-shot, /etc/trekk-shot, ...).
+#   bash setup.sh                 cài đặt hoặc cập nhật cấu hình (ví dụ sau khi đổi PORT trong .env)
+#   bash setup.sh --new-key       tạo khoá deploy mới, khoá cũ hết hiệu lực
 set -euo pipefail
 
 DOMAIN=trekk.shotlang.io.vn
 SERVER_IP=222.255.214.218
-APP=/opt/trekk-shot
-DATA=/var/lib/trekk-shot
-CONF=/etc/trekk-shot
+APP=/root/trekking
+DATA=$APP/data
+ENV_FILE=$APP/.env
 SITE=/etc/nginx/sites-available/trekk-shot
 LINK=/etc/nginx/sites-enabled/trekk-shot
 WEBROOT=/var/www/trekk-shot-acme
@@ -18,13 +18,20 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 say() { printf '\n== %s\n' "$*"; }
 die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 
-[[ $EUID -eq 0 ]] || die "Hãy chạy bằng sudo."
+[[ $EUID -eq 0 ]] || die "Hãy chạy bằng quyền root."
 [[ $(uname -m) == x86_64 ]] || die "Bản build từ GitHub chỉ chạy trên máy x86_64."
 [[ -f $HERE/receive.sh ]] || die "Thiếu receive.sh, hãy chép cả thư mục deploy lên máy chủ."
 
+say "Dọn cấu hình cũ (nếu có)"
+systemctl stop trekk-shot 2>/dev/null || true
+rm -rf /opt/trekk-shot /etc/trekk-shot /var/lib/trekk-shot /usr/local/bin/trekk-shot-receive /etc/sudoers.d/trekk-shot
+if id trekkshot &>/dev/null; then
+  userdel trekkshot 2>/dev/null || true
+fi
+
 say "Gói cần thiết"
 need=()
-for p in nginx:nginx curl:curl certbot:certbot sudo:sudo xz:xz-utils openssl:openssl; do
+for p in nginx:nginx curl:curl certbot:certbot xz:xz-utils openssl:openssl; do
   command -v "${p%%:*}" >/dev/null || need+=("${p##*:}")
 done
 if ((${#need[@]})); then apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${need[@]}"; fi
@@ -33,14 +40,10 @@ if ((${#need[@]})); then apt-get update -q && DEBIAN_FRONTEND=noninteractive apt
 if other=$(grep -RlE "server_name[^;]*[[:space:]]${DOMAIN//./\\.}([[:space:];]|$)" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null | grep -vxF "$LINK"); then
   die "$DOMAIN đã có trong: $other. Xoá cấu hình đó rồi chạy lại."
 fi
-nginx -t 2>/dev/null || die "nginx đang có lỗi cấu hình từ trước, xem bằng: sudo nginx -t"
+nginx -t 2>/dev/null || die "nginx đang có lỗi cấu hình từ trước, xem bằng: nginx -t"
 
-say "Người dùng và thư mục"
-id trekkshot &>/dev/null || useradd --system --create-home --home-dir "$APP" --shell /bin/bash trekkshot
-chown root:trekkshot "$APP" && chmod 750 "$APP"
-install -d -o trekkshot -g trekkshot -m 750 "$APP/releases" "$DATA"
-install -d -o root -g trekkshot -m 750 "$CONF" "$APP/.ssh"
-install -d -m 755 "$WEBROOT"
+say "Thư mục $APP"
+install -d -m 755 "$APP" "$APP/releases" "$DATA" "$WEBROOT"
 
 say "Node.js 22 riêng cho Trekk Shot"
 if [[ ! -x $APP/node/bin/node ]]; then
@@ -56,27 +59,25 @@ if [[ ! -x $APP/node/bin/node ]]; then
 fi
 "$APP/node/bin/node" --version
 
-say "Cổng và mật khẩu"
-if [[ ! -s $CONF/port ]]; then
+say "File cấu hình $ENV_FILE"
+if [[ ! -s $ENV_FILE ]]; then
   port=3100
   while ss -Hltn "sport = :$port" | grep -q .; do port=$((port + 1)); done
-  echo "PORT=$port" > "$CONF/port"
-fi
-PORT=$(sed -n 's/^PORT=//p' "$CONF/port")
-if [[ ! -s $CONF/env ]]; then
-  (umask 077; cat > "$CONF/env" <<EOF
+  (umask 077; cat > "$ENV_FILE" <<EOF
+PORT=$port
 ADMIN_PASSWORD=$(openssl rand -hex 8)
 SESSION_SECRET=$(openssl rand -hex 32)
 DATABASE_URL=file:$DATA/trekkshot.db
 EOF
   )
 fi
-chown root:root "$CONF/env" && chmod 600 "$CONF/env"
-chown root:trekkshot "$CONF/port" && chmod 640 "$CONF/port"
-echo "App chạy nội bộ ở cổng $PORT"
+chmod 600 "$ENV_FILE"
+PORT=$(sed -n 's/^PORT=//p' "$ENV_FILE" | tr -d '\r' | tail -n 1)
+[[ -n $PORT ]] || die "Thiếu dòng PORT=... trong $ENV_FILE"
+echo "App chạy nội bộ ở cổng $PORT (cấu hình tại $ENV_FILE)"
 
 say "Dịch vụ hệ thống"
-install -m 755 "$HERE/receive.sh" /usr/local/bin/trekk-shot-receive
+install -m 755 "$HERE/receive.sh" "$APP/receive.sh"
 cat > /etc/systemd/system/trekk-shot.service <<EOF
 [Unit]
 Description=Website Trekk Shot
@@ -84,28 +85,19 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=trekkshot
+User=root
 WorkingDirectory=$APP/releases/current
 Environment=NODE_ENV=production HOSTNAME=127.0.0.1
-EnvironmentFile=$CONF/port
-EnvironmentFile=$CONF/env
+EnvironmentFile=$ENV_FILE
 ExecStart=$APP/node/bin/node server.js
 Restart=on-failure
 RestartSec=3
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectHome=true
-ProtectSystem=strict
-ReadWritePaths=$APP/releases $DATA
 
 [Install]
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable -q trekk-shot
-echo 'trekkshot ALL=(root) NOPASSWD: /usr/bin/systemctl restart trekk-shot' > /etc/sudoers.d/trekk-shot
-chmod 440 /etc/sudoers.d/trekk-shot
-visudo -cqf /etc/sudoers.d/trekk-shot || { rm /etc/sudoers.d/trekk-shot; die "File sudoers không hợp lệ."; }
 
 say "nginx"
 proxy=$(cat <<EOF
@@ -160,7 +152,7 @@ EOF
     --deploy-hook "systemctl reload nginx" || die "Chưa lấy được SSL. Kiểm tra cổng 80 đã mở từ Internet rồi chạy lại."
 fi
 apply_site <<EOF
-# Tạo bởi deploy/setup.sh. Sửa ở đó, chạy lại setup sẽ ghi đè file này.
+# Tạo bởi deploy/setup.sh. Sửa ở đó hoặc đổi PORT trong $ENV_FILE rồi chạy lại setup.
 server {
     listen 80;
     server_name $DOMAIN;
@@ -188,13 +180,16 @@ rm -f "$backup"
 
 say "Khoá deploy cho GitHub"
 sshport=$(sshd -T 2>/dev/null | awk '$1=="port"{print $2; exit}'); sshport=${sshport:-22}
-keys=$APP/.ssh/authorized_keys
-if [[ ! -s $keys || ${1:-} == --new-key ]]; then
+install -d -m 700 /root/.ssh
+keys=/root/.ssh/authorized_keys
+touch "$keys" && chmod 600 "$keys"
+if ! grep -q 'github-trekk-shot' "$keys" || [[ ${1:-} == --new-key ]]; then
   t=$(mktemp -d)
   ssh-keygen -q -t ed25519 -N '' -C github-trekk-shot -f "$t/key"
+  grep -v 'github-trekk-shot' "$keys" > "$t/ak" || true
   # "restrict" + "command": khoá này chỉ gọi được script nhận bản mới, không vào được shell
-  printf 'restrict,command="/usr/local/bin/trekk-shot-receive" %s\n' "$(cat "$t/key.pub")" > "$keys"
-  chown root:trekkshot "$keys" && chmod 640 "$keys"
+  printf 'restrict,command="%s/receive.sh" %s\n' "$APP" "$(cat "$t/key.pub")" >> "$t/ak"
+  mv "$t/ak" "$keys" && chmod 600 "$keys"
   host=$SERVER_IP; [[ $sshport == 22 ]] || host="[$SERVER_IP]:$sshport"
   echo
   echo "Vào GitHub repo > Settings > Secrets and variables > Actions, thêm 2 secret:"
@@ -206,13 +201,20 @@ if [[ ! -s $keys || ${1:-} == --new-key ]]; then
   echo "$host $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
   echo
   [[ $sshport == 22 ]] || echo "Và thêm 1 variable (không phải secret): DEPLOY_SSH_PORT = $sshport"
-  echo "Khoá chỉ hiện một lần này. Làm mất thì chạy lại: sudo bash setup.sh --new-key"
+  echo "Khoá chỉ hiện một lần này. Làm mất thì chạy lại: bash setup.sh --new-key"
   rm -rf "$t"
 else
   echo "Đã có khoá, giữ nguyên."
 fi
 
+# Khởi động lại app nếu đã có bản deploy sẵn
+if [[ -d $APP/releases/current ]]; then
+  systemctl restart trekk-shot
+fi
+
 say "Xong"
-echo "Website: https://$DOMAIN (báo 502 cho tới lần deploy đầu tiên)"
-echo "Xem mật khẩu trang /admin: sudo grep ADMIN_PASSWORD $CONF/env"
-echo "Xem log: sudo journalctl -u trekk-shot -n 50"
+echo "Thư mục app: $APP"
+echo "File .env:   $ENV_FILE"
+echo "Website:     https://$DOMAIN (báo 502 cho tới lần deploy đầu tiên)"
+echo "Xem .env:    cat $ENV_FILE"
+echo "Xem log:     journalctl -u trekk-shot -n 50"

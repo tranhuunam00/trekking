@@ -36,14 +36,14 @@ ssh -t root@222.255.214.218 "sudo bash /tmp/trekk-deploy/setup.sh"
 
 Script cài app, nginx và SSL (đồng ý điều khoản của Let's Encrypt thay bạn), rồi in ra hai giá trị. Thêm chúng vào repo ở Settings > Secrets and variables > Actions: `DEPLOY_SSH_KEY` và `DEPLOY_KNOWN_HOSTS`. Sau đó push code, hoặc vào tab Actions chọn Deploy > Run workflow.
 
-Trên máy chủ:
+Trên máy chủ (toàn bộ nằm trong `/root/trekking`):
 
 | Việc | Lệnh |
 | --- | --- |
-| Xem mật khẩu `/admin` | `sudo grep ADMIN_PASSWORD /etc/trekk-shot/env` |
-| Xem log | `sudo journalctl -u trekk-shot -n 50` |
-| Tạo khoá deploy mới | `sudo bash setup.sh --new-key` |
-| Dữ liệu đăng ký cần sao lưu | thư mục `/var/lib/trekk-shot` |
+| Xem/sửa cổng và mật khẩu `/admin` | `nano /root/trekking/.env` |
+| Xem log | `journalctl -u trekk-shot -n 50` |
+| Tạo khoá deploy mới | `bash /tmp/trekk-deploy/setup.sh --new-key` |
+| Dữ liệu đăng ký cần sao lưu | thư mục `/root/trekking/data` |
 
 Sửa `deploy/setup.sh` hoặc `deploy/receive.sh` thì phải chép lên và chạy lại setup, vì GitHub Actions chỉ đưa phần website lên.
 
