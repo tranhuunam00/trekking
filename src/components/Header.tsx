@@ -6,7 +6,6 @@ import { Logo } from "./Logo";
 
 const nav = [
   ["/#dinh-nui", "Các đỉnh núi"],
-  ["/#tours", "Tour trekking"],
   ["/thoi-tiet", "Thời tiết trên núi"],
 ];
 
