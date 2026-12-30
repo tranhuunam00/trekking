@@ -39,7 +39,7 @@ export const tours: Tour[] = [
   },
   {
     slug: "ta-chi-nhu", name: "Tà Chì Nhù", peak: 2979, duration: "2", durationLabel: "2N2Đ", difficulty: 7, price: 2700000, tag: "Kinh điển",
-    area: "Trạm Tấu, Yên Bái (cũ)", dailyKm: [8, 12], scenery: "summit", coords: [21.6, 104.27],
+    area: "Trạm Tấu, Yên Bái (cũ)", dailyKm: [8, 12], scenery: "summit", coords: [21.563, 104.289],
     summary: "Sống lưng đồi cỏ kéo dài trên mây. Mùa thu có hoa chi pâu tím phủ sườn núi.",
     about: "Phần lớn đường lên Tà Chì Nhù đi trên những triền cỏ trống, nhìn được cả đoạn đã qua lẫn đoạn sắp tới. Ngày hai dài hơn vì vừa lên đỉnh vừa xuống tận chân núi.",
     advice: "Đường không khó nhưng dốc đều và phơi nắng. Tập leo cầu thang vài tuần trước chuyến đi sẽ giúp đầu gối bạn nhiều lúc xuống núi.",
@@ -67,7 +67,7 @@ export const tours: Tour[] = [
   },
   {
     slug: "ta-chi-nhu-nam-nghiep", name: "Tà Chì Nhù (Nậm Nghiệp)", peak: 2979, duration: "2", durationLabel: "2N2Đ", difficulty: 5, price: 2700000, tag: "Hợp người mới",
-    area: "Nậm Nghiệp, Sơn La", dailyKm: [7, 9], scenery: "summit", coords: [21.6, 104.27],
+    area: "Nậm Nghiệp, Sơn La", dailyKm: [7, 9], scenery: "summit", coords: [21.563, 104.289],
     summary: "Cùng đỉnh Tà Chì Nhù nhưng lên từ hướng Nậm Nghiệp, thoai thoải và ngắn hơn.",
     about: "Xuất phát từ bản Nậm Nghiệp, nơi có những cây sơn tra cổ nở trắng vào mùa xuân. Hướng này lên cao từ từ, phù hợp nếu bạn muốn chạm mốc gần 3.000m lần đầu.",
     advice: "Đoạn xe vào bản khá xóc. Nếu hay say xe, chuẩn bị thuốc trước.",
@@ -144,7 +144,7 @@ export const tours: Tour[] = [
   },
   {
     slug: "nam-kang-ho-tao", name: "Nam Kang Ho Tao", peak: 2881, duration: "3", durationLabel: "3N3Đ", difficulty: 10, price: 4300000, tag: "Khó nhất",
-    area: "Giáp ranh Lào Cai và Lai Châu", dailyKm: [9, 10, 9], scenery: "summit", coords: [22.25, 103.88],
+    area: "Giáp ranh Lào Cai và Lai Châu", dailyKm: [9, 10, 9], scenery: "summit", coords: [22.075, 103.938],
     summary: "Suối, vách đá, dây và thang. Cung khó nhất trong danh sách.",
     about: "Nam Kang Ho Tao không cao nhất nhưng luôn được nhắc tới đầu tiên khi nói về độ khó. Đường băng suối nhiều lần, có đoạn vách phải bám dây và rất dễ lạc nếu không có người dẫn.",
     advice: "Chỉ nhận người đã hoàn thành ít nhất vài đỉnh từ 8/10 trở lên. Không đi khi có dự báo mưa lớn.",

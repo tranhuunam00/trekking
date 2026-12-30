@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { checkPassword, endSession, isAdmin, startSession } from "@/lib/auth";
+import { checkCredentials, endSession, isAdmin, startSession } from "@/lib/auth";
 import { getDb, STATUSES } from "@/lib/db";
 
 // Chặn dò mật khẩu: 5 lần sai trong 10 phút. Đếm trong bộ nhớ của từng tiến trình.
@@ -15,9 +15,11 @@ export async function login(_: string | null, form: FormData): Promise<string | 
   let f = fails.get(ip);
   if (f && f.until < now) f = undefined;
   if (f && f.n >= 5) return "Nhập sai quá nhiều lần. Thử lại sau 10 phút.";
-  if (!checkPassword(String(form.get("password") ?? ""))) {
+  const username = String(form.get("username") ?? "");
+  const password = String(form.get("password") ?? "");
+  if (!checkCredentials(username, password)) {
     fails.set(ip, { n: (f?.n ?? 0) + 1, until: now + 600_000 });
-    return "Mật khẩu chưa đúng.";
+    return "Tài khoản hoặc mật khẩu chưa đúng.";
   }
   fails.delete(ip);
   await startSession();
